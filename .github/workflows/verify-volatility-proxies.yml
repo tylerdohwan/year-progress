@@ -1,0 +1,49 @@
+name: Verify volatility proxies
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - vix-alternative-test.html
+      - .github/workflows/verify-volatility-proxies.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Capture official embeds at desktop and narrow card widths
+        run: |
+          python3 -m http.server 8765 > /tmp/server.log 2>&1 &
+          mkdir -p evidence
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const fs=require('fs');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const results=[];
+            for(const width of [800,390]){
+              const page=await browser.newPage({viewport:{width,height:700}});
+              await page.goto('http://localhost:8765/vix-alternative-test.html');
+              await page.waitForTimeout(25000);
+              await page.screenshot({path:'evidence/proxies-'+width+'.png',fullPage:true});
+              const frames=[];
+              for(const frame of page.frames().slice(1)){
+                frames.push({url:frame.url(),text:await frame.locator('body').innerText({timeout:5000}).catch(()=>null)});
+              }
+              results.push({width,frames,cards:await page.locator('.tradingview-widget-container').evaluateAll(es=>es.map(e=>({height:e.clientHeight,width:e.clientWidth,iframe:!!e.querySelector('iframe')})))});
+              await page.close();
+            }
+            fs.writeFileSync('evidence/results.json',JSON.stringify(results,null,2));
+            await browser.close();
+            if(results.some(r=>r.cards.length!==2||r.cards.some(c=>!c.iframe)))process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: volatility-proxy-evidence
+          path: evidence/
