@@ -1,15 +1,11 @@
 {
   "DGS30": {
-    "date": "2026-12-03",
-    "value": 5.42,
+    "date": "2026-12-04",
+    "value": 5.37,
     "source": "FRED DGS30 / Federal Reserve H.15",
     "status": "daily",
-    "change_bp": 0.0,
+    "change_bp": -5.0,
     "history": [
-      {
-        "date": "2026-09-08",
-        "value": 5.25
-      },
       {
         "date": "2026-09-09",
         "value": 5.28
@@ -245,6 +241,10 @@
       {
         "date": "2026-12-03",
         "value": 5.42
+      },
+      {
+        "date": "2026-12-04",
+        "value": 5.37
       }
     ]
   }
